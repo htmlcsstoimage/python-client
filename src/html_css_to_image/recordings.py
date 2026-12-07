@@ -545,6 +545,19 @@ class CreateRecordingSuccessResponse:
 
 
 @dataclass(frozen=True, slots=True)
+class CreateRecordingBatchSuccessResponse:
+    """New recordings in the same order as the variations."""
+
+    recordings: tuple[CreateRecordingSuccessResponse, ...]
+    success: Literal[True] = True
+
+
+CreateRecordingBatchResponse: TypeAlias = (
+    CreateRecordingBatchSuccessResponse | ApiErrorResponse
+)
+
+
+@dataclass(frozen=True, slots=True)
 class RecordingError:
     """
     Error from an attempt. Check status to distinguish retries from failure.

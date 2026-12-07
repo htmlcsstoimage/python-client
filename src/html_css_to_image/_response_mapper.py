@@ -19,6 +19,8 @@ from .models import (
     ValidationError,
 )
 from .recordings import (
+    CreateRecordingBatchResponse,
+    CreateRecordingBatchSuccessResponse,
     CreateRecordingResponse,
     CreateRecordingSuccessResponse,
     RecordingError,
@@ -41,6 +43,31 @@ class ResponseMapper:
         if not response.is_success:
             return cls._map_error_response(response)
         data = cls._decode_success_object(response, "recording creation")
+        return cls._map_recording(data, response)
+
+    @classmethod
+    def map_recording_batch(
+        cls, response: httpx.Response
+    ) -> CreateRecordingBatchResponse:
+        if not response.is_success:
+            return cls._map_error_response(response)
+        data = cls._decode_success_object(response, "batch recording creation")
+        items = data.get("recordings")
+        if not isinstance(items, list):
+            raise cls._unexpected(response, "Expected a recordings array.")
+        recordings = []
+        for index, item in enumerate(items):
+            if not isinstance(item, dict):
+                raise cls._unexpected(
+                    response, f"Expected an object at recordings[{index}]."
+                )
+            recordings.append(cls._map_recording(item, response))
+        return CreateRecordingBatchSuccessResponse(recordings=tuple(recordings))
+
+    @classmethod
+    def _map_recording(
+        cls, data: Mapping[str, Any], response: httpx.Response
+    ) -> CreateRecordingSuccessResponse:
         return CreateRecordingSuccessResponse(
             id=cls._recording_string(data, "id", response),
             status_url=cls._recording_string(data, "status_url", response),

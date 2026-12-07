@@ -46,6 +46,17 @@ class RequestMapper:
         return payload
 
     @classmethod
+    def map_recording_batch_item(
+        cls, request: CreateRecordingRequest
+    ) -> dict[str, Any]:
+        payload = cls.map_recording(request)
+        payload.pop("dedupe_duration_s", None)
+        source = "html" if isinstance(request, CreateHtmlCssRecordingRequest) else "url"
+        if not payload.get(source):
+            payload.pop(source, None)
+        return payload
+
+    @classmethod
     def _recording_value(cls, value: Any) -> Any:
         if isinstance(value, Enum):
             return value.value

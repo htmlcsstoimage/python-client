@@ -27,6 +27,8 @@ from .models import (
     TemplatedBatchImageOptions,
 )
 from .recordings import (
+    CreateRecordingBatchResponse,
+    CreateRecordingBatchSuccessResponse,
     CreateRecordingRequest,
     CreateRecordingResponse,
     DeleteRecordingResponse,
@@ -123,6 +125,27 @@ class HtmlCssToImageClient:
         payload = RequestMapper.map_recording(request)
         return ResponseMapper.map_recording_response(
             self._transport.post("/v1/recording", payload)
+        )
+
+    def create_recording_batch(
+        self,
+        variations: Sequence[CreateRecordingRequest],
+        default_options: CreateRecordingRequest | None = None,
+    ) -> CreateRecordingBatchResponse:
+        """Create recordings in variation order using optional shared settings."""
+        if not variations:
+            return CreateRecordingBatchSuccessResponse(recordings=())
+        payload: dict[str, Any] = {
+            "variations": [
+                RequestMapper.map_recording_batch_item(v) for v in variations
+            ]
+        }
+        if default_options is not None:
+            payload["default_options"] = RequestMapper.map_recording_batch_item(
+                default_options
+            )
+        return ResponseMapper.map_recording_batch(
+            self._transport.post("/v1/recording/batch", payload)
         )
 
     def fetch_recording_status(self, recording_id: str) -> RecordingStatusResponse:

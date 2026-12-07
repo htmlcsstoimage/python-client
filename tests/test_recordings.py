@@ -79,6 +79,42 @@ class RecordingTests(unittest.TestCase):
         self.assertEqual(result.status_url, CREATED["status_url"])
         self.assertEqual(request, before)
 
+    def test_batch_inherits_source_and_duration(self):
+        def handler(req):
+            self.assertEqual(
+                (req.method, req.url.path), ("POST", "/v1/recording/batch")
+            )
+            self.assertEqual(
+                json.loads(req.content),
+                {
+                    "default_options": {"html": "<p>Demo</p>", "duration_ms": 3000},
+                    "variations": [
+                        {"duration_ms": 0},
+                        {"url": "https://example.com", "actions": [], "duration_ms": 0},
+                    ],
+                },
+            )
+            return httpx.Response(
+                200, json={"recordings": [CREATED, dict(CREATED, id="two")]}
+            )
+
+        client = self.client(handler)
+        result = client.create_recording_batch(
+            [
+                CreateHtmlCssRecordingRequest(html="", duration_ms=0),
+                CreateUrlRecordingRequest(
+                    url="https://example.com", duration_ms=0, actions=[]
+                ),
+            ],
+            CreateHtmlCssRecordingRequest(
+                html="<p>Demo</p>", duration_ms=3000, dedupe_duration_s=10
+            ),
+        )
+        self.assertEqual(
+            [item.id for item in result.recordings], ["recording-id", "two"]
+        )
+        self.assertEqual(client.create_recording_batch([]).recordings, ())
+
     def test_url_options_and_all_nested_action_types(self):
         request = CreateUrlRecordingRequest(
             url="https://example.com",
@@ -375,6 +411,9 @@ class RecordingTests(unittest.TestCase):
                     url="https://example.com",
                     duration_ms=1000,
                 )
+            ),
+            lambda: client.create_recording_batch(
+                [CreateUrlRecordingRequest(url="", duration_ms=0)]
             ),
             lambda: client.fetch_recording_status("recording-id"),
             lambda: client.delete_recording("recording-id"),

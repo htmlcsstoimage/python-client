@@ -158,6 +158,21 @@ if status.success:
 
 `fetch_recording_status` makes one request. HTTP 200 and 202 both return status information; `ready`, `failed`, and `cancelled` are terminal states. An error can describe an earlier, retryable attempt. A successful status fetch can report a failed recording. A status the client does not recognize, such as one added in a newer API version, is reported as `unknown`.
 
+### Create a batch of recordings
+
+Record a page at two viewport sizes. Both variations inherit the shared URL and duration. Each gets its own recording ID and media URL in request order. [Batch recording API reference](https://docs.htmlcsstoimage.com/getting-started/using-the-api/#batch-recording-creation)
+
+```python
+batch = client.create_recording_batch(
+    [CreateUrlRecordingRequest(url="", duration_ms=0), CreateUrlRecordingRequest(url="", duration_ms=0, viewport_width=390, viewport_height=844)],
+    default_options=CreateUrlRecordingRequest(
+        url="https://example.com/", duration_ms=3000, viewport_width=1280, viewport_height=720
+    ),
+)
+if batch.success:
+    print([recording.recording_url for recording in batch.recordings])
+```
+
 See the [recording guide](https://docs.htmlcsstoimage.com/getting-started/recordings/), [actions reference](https://docs.htmlcsstoimage.com/parameters/actions/), and [trigger reference](https://docs.htmlcsstoimage.com/parameters/trigger/) for the timeline, output options, and examples.
 
 ## Signed URLs
@@ -308,6 +323,7 @@ else:
 | `generate_templated_image_url_from_values(...)` | `str` | Builds and signs a template URL from separate values locally. |
 | `generate_create_and_render_url(...)` | `str` | Builds and signs a URL screenshot locally. |
 | `create_recording(request)` | `CreateRecordingResponse` | Sends `POST /v1/recording`. |
+| `create_recording_batch(variations, default_options=None)` | `CreateRecordingBatchResponse` | Sends `POST /v1/recording/batch`, unless the list is empty. |
 | `fetch_recording_status(recording_id)` | `RecordingStatusResponse` | Sends `GET /v1/recordings/{id}/status`. |
 | `delete_recording(recording_id)` | `DeleteRecordingResponse` | Sends `DELETE /v1/recordings/{id}`. |
 | `delete_recording_batch(recording_ids)` | `DeleteRecordingResponse` | Sends `DELETE /v1/recordings/batch`, unless the list is empty. |
